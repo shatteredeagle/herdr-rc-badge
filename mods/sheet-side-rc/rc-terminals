@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Print hc terminal addresses (one per line) whose Claude Code session has /remote-control on.
+# A session file ~/.claude/sessions/<pid>.json carries bridgeSessionId only while RC is enabled.
+dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/sessions"
+rc=$(jq -r 'select(.bridgeSessionId) | .pid' "$dir"/*.json 2>/dev/null) || exit 0
+[ -n "$rc" ] || exit 0
+for t in $(hc ls --json 2>/dev/null | jq -r '.terminals[] | select(.agent=="claude-code" and .state=="live") | .address'); do
+  p=$(hc get "$t" --json 2>/dev/null | jq -r '.foreground.pid // empty')
+  [ -n "$p" ] && grep -qx "$p" <<<"$rc" && echo "$t"
+done
+exit 0
